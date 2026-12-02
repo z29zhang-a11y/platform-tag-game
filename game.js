@@ -2,196 +2,103 @@ const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const menu = document.getElementById("menu");
 const gameView = document.getElementById("gameView");
-const startButton = document.getElementById("startButton");
-const powerupsToggle = document.getElementById("powerupsToggle");
-const timerEl = document.getElementById("timer");
-const taggerTextEl = document.getElementById("taggerText");
-const powerupTextEl = document.getElementById("powerupText");
-const restartButton = document.getElementById("restartButton");
-const playAgainButton = document.getElementById("playAgainButton");
 const overlay = document.getElementById("overlay");
+const score1El = document.getElementById("score1");
+const score2El = document.getElementById("score2");
+const roundLabelEl = document.getElementById("roundLabel");
+const matchTargetEl = document.getElementById("matchTarget");
 const resultTitle = document.getElementById("resultTitle");
-const resultCopy = document.getElementById("resultCopy");
 
-const WIDTH = canvas.width;
-const HEIGHT = canvas.height;
-const GAME_SECONDS = 100;
-const COUNTDOWN_SECONDS = 3;
-const GRAVITY = 0.72;
-const FRICTION = 0.82;
-const AIR_CONTROL = 0.72;
-const BASE_MOVE_SPEED = 0.78;
-const BASE_MAX_SPEED = 6.2;
-const BASE_JUMP_FORCE = 15;
-const TAG_COOLDOWN = 0.75;
-const POWERUP_INTERVAL = 20;
-const POWERUP_DURATION = 5;
+const WIDTH = 1100;
+const HEIGHT = 650;
+const GROUND_Y = 610;
+const GRAVITY = 0.58;
+const PLAYER_W = 48;
+const PLAYER_H = 62;
+const BALL_R = 20;
 
-const maps = {
-  skyline: {
-    name: "Skyline Scramble",
-    platformTop: "#8190a4",
-    platformBottom: "#3b4658",
-    spawn1: { x: 116, y: 556 },
-    spawn2: { x: 940, y: 556 },
-    platforms: [
-      { x: 0, y: 612, w: 1100, h: 38, kind: "ground" },
-      { x: 84, y: 494, w: 172, h: 22 },
-      { x: 360, y: 516, w: 148, h: 22 },
-      { x: 682, y: 486, w: 164, h: 22 },
-      { x: 926, y: 404, w: 126, h: 22 },
-      { x: 188, y: 366, w: 138, h: 22 },
-      { x: 498, y: 344, w: 138, h: 22 },
-      { x: 782, y: 278, w: 118, h: 22 },
-      { x: 58, y: 224, w: 122, h: 22 },
-      { x: 350, y: 194, w: 146, h: 22 },
-      { x: 612, y: 158, w: 136, h: 22 },
-      { x: 918, y: 172, w: 116, h: 22 }
-    ]
-  },
-  cavern: {
-    name: "Crystal Cavern",
-    platformTop: "#6de3ef",
-    platformBottom: "#245767",
-    spawn1: { x: 68, y: 556 },
-    spawn2: { x: 984, y: 556 },
-    platforms: [
-      { x: 0, y: 612, w: 1100, h: 38, kind: "ground" },
-      { x: 54, y: 512, w: 142, h: 22 },
-      { x: 278, y: 462, w: 122, h: 22 },
-      { x: 512, y: 516, w: 132, h: 22 },
-      { x: 760, y: 456, w: 124, h: 22 },
-      { x: 948, y: 516, w: 112, h: 22 },
-      { x: 142, y: 354, w: 116, h: 22 },
-      { x: 380, y: 318, w: 112, h: 22 },
-      { x: 602, y: 356, w: 114, h: 22 },
-      { x: 836, y: 300, w: 106, h: 22 },
-      { x: 246, y: 196, w: 108, h: 22 },
-      { x: 520, y: 178, w: 116, h: 22 },
-      { x: 776, y: 166, w: 106, h: 22 }
-    ]
-  },
-  factory: {
-    name: "Neon Factory",
-    platformTop: "#ff9f7c",
-    platformBottom: "#704659",
-    spawn1: { x: 120, y: 556 },
-    spawn2: { x: 924, y: 556 },
-    platforms: [
-      { x: 0, y: 612, w: 1100, h: 38, kind: "ground" },
-      { x: 72, y: 486, w: 216, h: 22 },
-      { x: 410, y: 516, w: 116, h: 22 },
-      { x: 648, y: 474, w: 222, h: 22 },
-      { x: 938, y: 368, w: 110, h: 22 },
-      { x: 230, y: 356, w: 180, h: 22 },
-      { x: 536, y: 324, w: 154, h: 22 },
-      { x: 782, y: 238, w: 132, h: 22 },
-      { x: 52, y: 238, w: 132, h: 22 },
-      { x: 344, y: 172, w: 130, h: 22 },
-      { x: 612, y: 146, w: 126, h: 22 }
-    ]
-  }
+const courts = {
+  sunset: { sky: ["#718ab8", "#d59a79"], ground: "#bd9c64", line: "#f7ecda", board: "#f1ede1", accent: "#ef6b45" },
+  neon: { sky: ["#171b43", "#71346a"], ground: "#24283e", line: "#67d9df", board: "#c6edee", accent: "#f06a9a" },
+  ice: { sky: ["#b9dfe5", "#edf7f3"], ground: "#b9dce0", line: "#efffff", board: "#eff6f3", accent: "#5e9ed1" }
 };
 
-const powerupTypes = [
-  { id: "speed", label: "SPEED", color: "#70e000", speed: true },
-  { id: "shield", label: "SHIELD", color: "#4dabf7", shield: true },
-  { id: "jump", label: "JUMP", color: "#f783ac", jump: true },
-  { id: "combo", label: "BOOST", color: "#ffd43b", speed: true, jump: true }
-];
-
 const keys = new Set();
-let players = [];
-let tagger = 2;
-let tagCooldown = 0;
-let timeLeft = GAME_SECONDS;
-let countdownLeft = COUNTDOWN_SECONDS;
+let court = courts.sunset;
+let courtName = "sunset";
+let targetScore = 5;
+let scores = [0, 0];
+let round = 1;
 let gameState = "menu";
+let countdown = 3;
+let roundTimer = 0;
 let lastFrame = performance.now();
-let selectedMap = maps.skyline;
-let powerupsEnabled = false;
-let powerups = [];
-let nextPowerupSpawn = POWERUP_INTERVAL;
+let players = [];
+let ball;
+let platforms = [];
+let celebration = null;
 
-function makePlayer(id, name, x, y, color, controls) {
+function makePlayer(id, x, color) {
   return {
     id,
-    name,
     x,
-    y,
-    w: 38,
-    h: 52,
+    y: GROUND_Y - PLAYER_H,
     vx: 0,
     vy: 0,
+    w: PLAYER_W,
+    h: PLAYER_H,
     color,
-    controls,
     grounded: false,
-    facing: 1,
-    effects: {
-      speed: 0,
-      jump: 0,
-      shield: 0
-    }
+    facing: id === 1 ? 1 : -1,
+    angle: 0,
+    angularVelocity: 0,
+    shootCooldown: 0
   };
 }
 
-function setupMatch() {
+function resetPlayers() {
   players = [
-    makePlayer(1, "Player 1", selectedMap.spawn1.x, selectedMap.spawn1.y, "#4fd1c5", {
-      left: "ArrowLeft",
-      right: "ArrowRight",
-      up: "ArrowUp",
-      down: "ArrowDown"
-    }),
-    makePlayer(2, "Player 2", selectedMap.spawn2.x, selectedMap.spawn2.y, "#ff6b6b", {
-      left: "KeyA",
-      right: "KeyD",
-      up: "KeyW",
-      down: "KeyS"
-    })
+    makePlayer(1, 250, "#ef6b45"),
+    makePlayer(2, 800, "#397ed0")
   ];
+  players[0].facing = 1;
+  players[1].facing = -1;
+}
 
-  tagger = 2;
-  tagCooldown = 1;
-  timeLeft = GAME_SECONDS;
-  countdownLeft = COUNTDOWN_SECONDS;
-  powerups = [];
-  nextPowerupSpawn = POWERUP_INTERVAL;
-  lastFrame = performance.now();
-  overlay.classList.add("hidden");
+function resetRound(scoredBy = 0) {
+  resetPlayers();
+  ball = { x: WIDTH / 2, y: 180, vx: (Math.random() - 0.5) * 3, vy: -1, r: BALL_R, spin: 0 };
+  platforms = [];
+
+  if (courtName === "neon" && Math.random() > 0.5) {
+    platforms.push({ x: 450, y: 430, w: 200, h: 18 });
+  } else if (courtName === "sunset" && Math.random() > 0.72) {
+    platforms.push({ x: 360, y: 470, w: 380, h: 16 });
+  } else if (courtName === "ice" && Math.random() > 0.55) {
+    platforms.push({ x: 470, y: 390, w: 160, h: 16 });
+  }
+
+  if (scoredBy) ball.vx = scoredBy === 1 ? 3 : -3;
+  countdown = 2.7;
+  gameState = "countdown";
+  roundTimer = 0;
   updateHud();
 }
 
-function startFromMenu() {
-  startSelectedMatch();
-}
-
-function resetGame() {
-  startSelectedMatch();
-}
-
-function startSelectedMatch() {
-  const checkedMap = document.querySelector("input[name='map']:checked");
-  selectedMap = maps[checkedMap.value];
-  powerupsEnabled = powerupsToggle.checked;
+function startMatch() {
+  scores = [0, 0];
+  round = 1;
   menu.classList.add("hidden");
   gameView.classList.remove("hidden");
-  setupMatch();
-  gameState = "countdown";
+  overlay.classList.add("hidden");
+  resetRound();
 }
 
 function updateHud() {
-  timerEl.textContent = Math.max(0, Math.ceil(timeLeft));
-  taggerTextEl.textContent = players.length ? `${getTagger().name} is it` : "Player 2 is it";
-  powerupTextEl.textContent = powerupsEnabled ? "Powerups on" : "Powerups off";
-}
-
-function getTagger() {
-  return players.find((player) => player.id === tagger);
-}
-
-function otherPlayer(id) {
-  return players.find((player) => player.id !== id);
+  score1El.textContent = scores[0];
+  score2El.textContent = scores[1];
+  roundLabelEl.textContent = `ROUND ${round}`;
+  matchTargetEl.textContent = `FIRST TO ${targetScore}`;
 }
 
 function isPressed(code) {
@@ -199,423 +106,516 @@ function isPressed(code) {
 }
 
 function updatePlayer(player, dt) {
-  tickEffects(player, dt);
+  const controls = player.id === 1
+    ? { left: "KeyA", right: "KeyD", jump: "KeyW", shoot: "KeyS" }
+    : { left: "ArrowLeft", right: "ArrowRight", jump: "ArrowUp", shoot: "ArrowDown" };
 
-  const left = isPressed(player.controls.left);
-  const right = isPressed(player.controls.right);
-  const jump = isPressed(player.controls.up);
-  const control = player.grounded ? 1 : AIR_CONTROL;
-  const speedBonus = player.effects.speed > 0 ? 1.38 : 1;
-  const jumpBonus = player.effects.jump > 0 ? 1.24 : 1;
+  player.shootCooldown = Math.max(0, player.shootCooldown - dt);
 
-  if (left) {
-    player.vx -= BASE_MOVE_SPEED * speedBonus * control;
+  if (isPressed(controls.left)) {
+    player.vx -= player.grounded ? 1.15 : 0.82;
     player.facing = -1;
   }
-  if (right) {
-    player.vx += BASE_MOVE_SPEED * speedBonus * control;
+  if (isPressed(controls.right)) {
+    player.vx += player.grounded ? 1.15 : 0.82;
     player.facing = 1;
   }
-  if (jump && player.grounded) {
-    player.vy = -BASE_JUMP_FORCE * jumpBonus;
+  if (isPressed(controls.jump) && player.grounded) {
+    player.vy = -17.2;
     player.grounded = false;
+    player.angularVelocity = player.facing * 0.055;
+  }
+  if (isPressed(controls.shoot) && player.shootCooldown <= 0) {
+    attemptShoot(player);
   }
 
-  player.vx *= player.grounded ? FRICTION : 0.96;
-  player.vx = clamp(player.vx, -BASE_MAX_SPEED * speedBonus, BASE_MAX_SPEED * speedBonus);
+  player.vx *= player.grounded ? 0.76 : 0.97;
+  player.vx = clamp(player.vx, -9.2, 9.2);
   player.vy += GRAVITY;
 
-  const steps = Math.ceil(Math.max(Math.abs(player.vx), Math.abs(player.vy)) / 8);
-  for (let i = 0; i < steps; i += 1) {
-    moveAxis(player, player.vx / steps, 0);
-    moveAxis(player, 0, player.vy / steps);
+  if (!player.grounded) {
+    player.angularVelocity += player.vx * 0.0009;
+  }
+  player.angularVelocity *= 0.985;
+  player.angle = clamp(player.angle + player.angularVelocity, -0.55, 0.55);
+  if (player.grounded) {
+    player.angle *= 0.72;
   }
 
-  if (player.y > HEIGHT + 120) {
-    const spawn = player.id === 1 ? selectedMap.spawn1 : selectedMap.spawn2;
-    player.x = spawn.x;
-    player.y = 60;
+  movePlayer(player, player.vx, 0);
+  movePlayer(player, 0, player.vy);
+
+  player.x = clamp(player.x, 20, WIDTH - player.w - 20);
+  if (player.y > HEIGHT + 100) {
+    player.x = player.id === 1 ? 250 : 800;
+    player.y = GROUND_Y - PLAYER_H;
     player.vx = 0;
     player.vy = 0;
   }
 }
 
-function tickEffects(player, dt) {
-  for (const key of Object.keys(player.effects)) {
-    player.effects[key] = Math.max(0, player.effects[key] - dt);
-  }
-}
-
-function moveAxis(player, dx, dy) {
-  if (dx !== 0) {
+function movePlayer(player, dx, dy) {
+  if (dx) {
     player.x += dx;
-    for (const platform of selectedMap.platforms) {
-      if (rectsOverlap(player, platform)) {
-        if (dx > 0) player.x = platform.x - player.w;
-        if (dx < 0) player.x = platform.x + platform.w;
+  }
+  if (dy) {
+    player.y += dy;
+    player.grounded = false;
+  }
+
+  const colliders = [{ x: 0, y: GROUND_Y, w: WIDTH, h: 40 }, ...platforms];
+  for (const box of colliders) {
+    if (rectsOverlap(player, box)) {
+      if (dy > 0) {
+        player.y = box.y - player.h;
+        player.vy = 0;
+        player.grounded = true;
+      } else if (dy < 0) {
+        player.y = box.y + box.h;
+        player.vy = 0;
+      } else if (dx > 0) {
+        player.x = box.x - player.w;
+        player.vx = 0;
+      } else if (dx < 0) {
+        player.x = box.x + box.w;
         player.vx = 0;
       }
     }
   }
 
-  if (dy !== 0) {
-    player.y += dy;
-    player.grounded = false;
-    for (const platform of selectedMap.platforms) {
-      if (rectsOverlap(player, platform)) {
-        if (dy > 0) {
-          player.y = platform.y - player.h;
-          player.vy = 0;
-          player.grounded = true;
-        }
-        if (dy < 0) {
-          player.y = platform.y + platform.h;
-          player.vy = 0;
-        }
-      }
+  collideBallWithPlayer(player);
+}
+
+function collideBallWithPlayer(player) {
+  const cx = player.x + player.w / 2;
+  const cy = player.y + player.h / 2;
+  const dx = ball.x - cx;
+  const dy = ball.y - cy;
+  const rx = player.w / 2 + ball.r * 0.58;
+  const ry = player.h / 2 + ball.r * 0.58;
+  if (Math.abs(dx) < rx && Math.abs(dy) < ry) {
+    const nx = dx / rx;
+    const ny = dy / ry;
+    const overlapX = rx - Math.abs(dx);
+    const overlapY = ry - Math.abs(dy);
+    if (overlapX < overlapY) {
+      ball.x += dx < 0 ? -overlapX : overlapX;
+    } else {
+      ball.y += dy < 0 ? -overlapY : overlapY;
+    }
+    const push = 5.4 + Math.abs(player.vx) * 0.38;
+    ball.vx += nx * push + player.vx * 0.65;
+    ball.vy += ny * 4.2 + player.vy * 0.25;
+  }
+}
+
+function attemptShoot(player) {
+  const handX = player.x + player.w / 2 + player.facing * (player.w * 0.72);
+  const handY = player.y + player.h * 0.38;
+  const dx = ball.x - handX;
+  const dy = ball.y - handY;
+  const distance = Math.hypot(dx, dy);
+
+  if (distance > 108) return;
+
+  player.shootCooldown = 0.42;
+  const targetX = player.id === 1 ? 968 : 132;
+  const targetY = 322;
+  let shotX = targetX - ball.x;
+  let shotY = targetY - ball.y;
+  const shotDistance = Math.max(1, Math.hypot(shotX, shotY));
+
+  ball.vx = (shotX / shotDistance) * 10.8 + player.facing * 2.2;
+  ball.vy = (shotY / shotDistance) * 10.2 - 7.4;
+  ball.x += player.facing * 12;
+
+  player.angularVelocity = -player.facing * 0.16;
+  player.vx -= player.facing * 0.7;
+}
+
+function updateBall(dt) {
+  ball.vy += GRAVITY;
+  ball.x += ball.vx * dt * 60;
+  ball.y += ball.vy * dt * 60;
+  ball.vx *= 0.995;
+  ball.spin += ball.vx * 0.02;
+
+  if (ball.x - ball.r < 18) {
+    ball.x = 18 + ball.r;
+    ball.vx = Math.abs(ball.vx) * 0.78;
+  }
+  if (ball.x + ball.r > WIDTH - 18) {
+    ball.x = WIDTH - 18 - ball.r;
+    ball.vx = -Math.abs(ball.vx) * 0.78;
+  }
+  if (ball.y - ball.r < 0) {
+    ball.y = ball.r;
+    ball.vy = Math.abs(ball.vy) * 0.75;
+  }
+  if (ball.y + ball.r > GROUND_Y) {
+    ball.y = GROUND_Y - ball.r;
+    ball.vy = -Math.abs(ball.vy) * 0.74;
+    ball.vx *= 0.985;
+  }
+
+  for (const box of platforms) collideCircleBox(ball, box);
+  collideHoop(132, 332);
+  collideHoop(968, 332);
+  collideBackboard(72, 205, 16, 145);
+  collideBackboard(1012, 205, 16, 145);
+}
+
+function collideCircleBox(circle, box) {
+  const nearestX = clamp(circle.x, box.x, box.x + box.w);
+  const nearestY = clamp(circle.y, box.y, box.y + box.h);
+  const dx = circle.x - nearestX;
+  const dy = circle.y - nearestY;
+  const dist = Math.hypot(dx, dy);
+  if (dist < circle.r) {
+    if (dist === 0) {
+      circle.y = box.y - circle.r;
+      circle.vy = -Math.abs(circle.vy) * 0.72;
+      return;
+    }
+    const nx = dx / dist;
+    const ny = dy / dist;
+    circle.x = nearestX + nx * circle.r;
+    circle.y = nearestY + ny * circle.r;
+    const dot = circle.vx * nx + circle.vy * ny;
+    circle.vx -= 1.7 * dot * nx;
+    circle.vy -= 1.7 * dot * ny;
+  }
+}
+
+function collideHoop(cx, cy) {
+  for (const side of [-1, 1]) {
+    const px = cx + side * 58;
+    const dx = ball.x - px;
+    const dy = ball.y - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist < ball.r + 7) {
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      ball.x = px + nx * (ball.r + 7);
+      ball.y = cy + ny * (ball.r + 7);
+      const dot = ball.vx * nx + ball.vy * ny;
+      ball.vx -= 1.8 * dot * nx;
+      ball.vy -= 1.8 * dot * ny;
+    }
+  }
+}
+
+function collideBackboard(x, y, w, h) {
+  collideCircleBox(ball, { x, y, w, h });
+}
+
+function checkBasket() {
+  if (roundTimer < 0.55) return;
+  if (ball.x < 132 && ball.y > 332 && ball.y < 470 && ball.vy > 0) scorePoint(2);
+  if (ball.x > 968 && ball.y > 332 && ball.y < 470 && ball.vy > 0) scorePoint(1);
+}
+
+function scorePoint(playerId) {
+  if (gameState !== "playing") return;
+  scores[playerId - 1] += 1;
+  celebration = { playerId, time: 1.8 };
+  updateHud();
+
+  if (scores[playerId - 1] >= targetScore) {
+    gameState = "finished";
+    resultTitle.textContent = `PLAYER ${playerId} WINS!`;
+    overlay.classList.remove("hidden");
+  } else {
+    round += 1;
+    gameState = "scored";
+  }
+}
+
+function update(dt) {
+  if (gameState === "countdown") {
+    countdown -= dt;
+    if (countdown <= 0) {
+      countdown = 0;
+      gameState = "playing";
+    }
+  } else if (gameState === "playing") {
+    roundTimer += dt;
+    for (const player of players) updatePlayer(player, dt);
+    updateBall(dt);
+    checkBasket();
+  } else if (gameState === "scored") {
+    if (!celebration) celebration = { playerId: 1, time: 1 };
+    celebration.time -= dt;
+    if (celebration.time <= 0) {
+      celebration = null;
+      resetRound();
     }
   }
 
-  if (player.x < 0) {
-    player.x = 0;
-    player.vx = 0;
-  }
-  if (player.x + player.w > WIDTH) {
-    player.x = WIDTH - player.w;
-    player.vx = 0;
-  }
+  if (celebration) celebration.time -= gameState === "playing" ? 0 : 0;
 }
 
 function rectsOverlap(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
 
-function handleTagging() {
-  if (tagCooldown > 0) return;
-
-  const it = getTagger();
-  const target = otherPlayer(it.id);
-  if (target.effects.shield > 0 && rectsOverlap(it, target)) {
-    tagCooldown = 0.45;
-    return;
-  }
-
-  if (rectsOverlap(it, target)) {
-    tagger = target.id;
-    tagCooldown = TAG_COOLDOWN;
-    updateHud();
-  }
-}
-
-function updatePowerups(dt) {
-  if (!powerupsEnabled) return;
-
-  nextPowerupSpawn -= dt;
-  if (nextPowerupSpawn <= 0) {
-    spawnPowerup();
-    nextPowerupSpawn += POWERUP_INTERVAL;
-  }
-
-  for (const player of players) {
-    for (let i = powerups.length - 1; i >= 0; i -= 1) {
-      if (rectsOverlap(player, powerups[i])) {
-        applyPowerup(player, powerups[i].type);
-        powerups.splice(i, 1);
-      }
-    }
-  }
-}
-
-function spawnPowerup() {
-  const ledges = selectedMap.platforms.filter((platform) => platform.kind !== "ground");
-  const platform = ledges[Math.floor(Math.random() * ledges.length)];
-  const type = powerupTypes[Math.floor(Math.random() * powerupTypes.length)];
-  const size = 30;
-  powerups.push({
-    x: platform.x + 16 + Math.random() * Math.max(1, platform.w - size - 32),
-    y: platform.y - size - 12,
-    w: size,
-    h: size,
-    type
-  });
-}
-
-function applyPowerup(player, type) {
-  if (type.speed) player.effects.speed = POWERUP_DURATION;
-  if (type.jump) player.effects.jump = POWERUP_DURATION;
-  if (type.shield) player.effects.shield = POWERUP_DURATION;
-}
-
-function endGame() {
-  gameState = "finished";
-  const loser = getTagger();
-  const winner = otherPlayer(loser.id);
-  resultTitle.textContent = `${winner.name} Wins`;
-  resultCopy.textContent = `${loser.name} was still it when the timer reached 0.`;
-  overlay.classList.remove("hidden");
-  updateHud();
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
 }
 
 function draw() {
-  drawBackground();
+  drawCourt();
+  drawBackboards();
   drawPlatforms();
-  drawPowerups();
-  if (players.length) {
-    for (const player of players) drawPlayer(player);
-    drawTagArrow(getTagger());
-  }
+  drawHoops();
+  for (const player of players) drawPlayer(player);
+  drawBall();
+
   if (gameState === "countdown") drawCountdown();
-  if (gameState === "menu") drawMenuCanvas();
+  if (gameState === "scored" && celebration) drawScoreCelebration();
 }
 
-function drawBackground() {
-  if (selectedMap === maps.cavern) {
-    const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-    gradient.addColorStop(0, "#221a38");
-    gradient.addColorStop(0.56, "#12313b");
-    gradient.addColorStop(1, "#08181e");
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+function drawCourt() {
+  const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+  gradient.addColorStop(0, court.sky[0]);
+  gradient.addColorStop(1, court.sky[1]);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-    for (let i = 0; i < 12; i += 1) {
-      ctx.fillStyle = `rgba(109, 227, 239, ${0.1 + (i % 3) * 0.05})`;
+  if (courtName === "sunset") {
+    ctx.fillStyle = "rgba(255, 205, 114, 0.7)";
+    ctx.beginPath();
+    ctx.arc(870, 150, 58, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (courtName === "neon") {
+    ctx.strokeStyle = "rgba(111, 224, 231, 0.12)";
+    ctx.lineWidth = 2;
+    for (let x = -100; x < WIDTH; x += 60) {
       ctx.beginPath();
-      ctx.moveTo((i * 103) % WIDTH, 0);
-      ctx.lineTo(((i * 103) % WIDTH) + 36, 0);
-      ctx.lineTo(((i * 103) % WIDTH) + 18, 120 + (i % 4) * 24);
-      ctx.closePath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + 600, HEIGHT);
+      ctx.stroke();
+    }
+  } else {
+    ctx.fillStyle = "rgba(255,255,255,0.7)";
+    for (let i = 0; i < 30; i++) {
+      const x = (i * 173) % WIDTH;
+      const y = (i * 97) % 360;
+      ctx.beginPath();
+      ctx.arc(x, y, 2, 0, Math.PI * 2);
       ctx.fill();
     }
-    return;
   }
 
-  if (selectedMap === maps.factory) {
-    ctx.fillStyle = "#151620";
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    ctx.fillStyle = "rgba(255, 107, 107, 0.18)";
-    for (let x = 0; x < WIDTH; x += 92) ctx.fillRect(x, 0, 8, HEIGHT);
-    ctx.fillStyle = "rgba(255, 212, 59, 0.12)";
-    for (let y = 70; y < HEIGHT; y += 118) ctx.fillRect(0, y, WIDTH, 4);
-    return;
-  }
+  ctx.fillStyle = court.ground;
+  ctx.fillRect(0, GROUND_Y, WIDTH, HEIGHT - GROUND_Y);
+  ctx.fillStyle = "rgba(255,255,255,0.12)";
+  ctx.fillRect(0, GROUND_Y, WIDTH, 8);
 
-  const sky = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-  sky.addColorStop(0, "#213956");
-  sky.addColorStop(0.58, "#111923");
-  sky.addColorStop(1, "#0d131a");
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-  ctx.fillStyle = "rgba(255,255,255,0.055)";
-  for (let i = 0; i < 48; i += 1) {
-    const x = (i * 173) % WIDTH;
-    const y = (i * 91) % 310;
-    ctx.fillRect(x, y, 2, 2);
-  }
+  ctx.strokeStyle = court.line;
+  ctx.globalAlpha = 0.42;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(WIDTH / 2, GROUND_Y, 106, Math.PI, 0);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(WIDTH / 2, 504);
+  ctx.lineTo(WIDTH / 2, GROUND_Y);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
 }
 
-function drawMenuCanvas() {
-  ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
-  ctx.font = "900 48px Segoe UI, Arial";
-  ctx.textAlign = "center";
-  ctx.fillText("Choose a map above", WIDTH / 2, HEIGHT / 2 - 10);
-  ctx.font = "800 24px Segoe UI, Arial";
-  ctx.fillText("Then press Start Game", WIDTH / 2, HEIGHT / 2 + 34);
-  ctx.textAlign = "left";
+function drawBackboards() {
+  ctx.fillStyle = court.board;
+  ctx.strokeStyle = "#5a6170";
+  ctx.lineWidth = 7;
+  ctx.fillRect(72, 205, 16, 145);
+  ctx.strokeRect(72, 205, 16, 145);
+  ctx.fillRect(1012, 205, 16, 145);
+  ctx.strokeRect(1012, 205, 16, 145);
+
+  ctx.strokeStyle = "#ef6b45";
+  ctx.lineWidth = 5;
+  ctx.strokeRect(80, 248, 48, 42);
+  ctx.strokeRect(972, 248, 48, 42);
 }
 
 function drawPlatforms() {
-  for (const platform of selectedMap.platforms) {
-    const gradient = ctx.createLinearGradient(platform.x, platform.y, platform.x, platform.y + platform.h);
-    gradient.addColorStop(0, platform.kind === "ground" ? selectedMap.platformTop : lighten(selectedMap.platformTop));
-    gradient.addColorStop(1, platform.kind === "ground" ? selectedMap.platformBottom : selectedMap.platformBottom);
-    ctx.fillStyle = gradient;
-    roundRect(platform.x, platform.y, platform.w, platform.h, 7);
-    ctx.fill();
-
-    ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
-    roundRect(platform.x + 5, platform.y + 4, platform.w - 10, 4, 3);
-    ctx.fill();
+  for (const platform of platforms) {
+    ctx.fillStyle = court.accent;
+    ctx.fillRect(platform.x, platform.y, platform.w, platform.h);
+    ctx.fillStyle = "rgba(255,255,255,0.35)";
+    ctx.fillRect(platform.x + 5, platform.y + 4, platform.w - 10, 4);
   }
 }
 
-function drawPowerups() {
-  for (const powerup of powerups) {
-    const pulse = Math.sin(performance.now() / 130) * 2;
-    ctx.save();
-    ctx.translate(powerup.x + powerup.w / 2, powerup.y + powerup.h / 2);
-    ctx.fillStyle = powerup.type.color;
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(0, 0, 15 + pulse, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+function drawHoops() {
+  ctx.strokeStyle = "#ef5b55";
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.moveTo(132 - 58, 332);
+  ctx.lineTo(132 + 58, 332);
+  ctx.moveTo(968 - 58, 332);
+  ctx.lineTo(968 + 58, 332);
+  ctx.stroke();
 
-    ctx.fillStyle = "#11151c";
-    ctx.font = "900 9px Segoe UI, Arial";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(powerup.type.label.slice(0, 2), 0, 1);
-    ctx.restore();
-  }
+  ctx.strokeStyle = "rgba(247,236,218,0.72)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(132, 332, 58, 0.06, Math.PI - 0.06);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(968, 332, 58, 0.06, Math.PI - 0.06);
+  ctx.stroke();
+
+  ctx.fillStyle = "#b9bdc3";
+  ctx.fillRect(88, 205, 8, 127);
+  ctx.fillRect(1004, 205, 8, 127);
 }
 
 function drawPlayer(player) {
   ctx.save();
   ctx.translate(player.x + player.w / 2, player.y + player.h / 2);
-
-  ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+  ctx.rotate(player.angle);
+  ctx.fillStyle = "rgba(16,22,29,0.25)";
   ctx.beginPath();
-  ctx.ellipse(0, player.h / 2 + 5, 22, 7, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, player.h / 2 + 8, 28, 7, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  if (player.effects.shield > 0) {
-    ctx.strokeStyle = "rgba(77, 171, 247, 0.86)";
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.arc(0, 0, 36, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
+  ctx.scale(player.facing, 1);
   ctx.fillStyle = player.color;
-  roundRect(-player.w / 2, -player.h / 2, player.w, player.h, 8);
-  ctx.fill();
-
-  if (player.effects.speed > 0 || player.effects.jump > 0) {
-    ctx.fillStyle = "rgba(255, 255, 255, 0.34)";
-    ctx.fillRect(-player.w / 2 + 5, -player.h / 2 + 6, player.w - 10, 5);
-  }
-
-  ctx.fillStyle = "#10151c";
-  ctx.fillRect(player.facing === 1 ? 6 : -11, -11, 6, 6);
-  ctx.fillRect(player.facing === 1 ? -1 : 4, -11, 6, 6);
-
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
-  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(-11, 11);
-  ctx.quadraticCurveTo(0, 18, 12, 10);
-  ctx.stroke();
-
+  ctx.roundRect(-player.w / 2, -player.h / 2, player.w, player.h, 10);
+  ctx.fill();
+  ctx.fillStyle = "#f7ecda";
+  ctx.fillRect(-18, -17, 36, 12);
+  ctx.fillStyle = "#17202b";
+  ctx.fillRect(7, -12, 7, 7);
+  ctx.fillRect(-14, 12, 28, 7);
+  ctx.fillStyle = "#f7ecda";
+  ctx.fillRect(-20, 18, 40, 5);
   ctx.restore();
 }
 
-function drawTagArrow(player) {
-  const bob = Math.sin(performance.now() / 150) * 4;
-  const cx = player.x + player.w / 2;
-  const top = player.y - 30 + bob;
-
-  ctx.fillStyle = "#ffd166";
+function drawBall() {
+  ctx.save();
+  ctx.translate(ball.x, ball.y);
+  ctx.rotate(ball.spin);
+  ctx.fillStyle = "#ed7d42";
   ctx.beginPath();
-  ctx.moveTo(cx, top + 24);
-  ctx.lineTo(cx - 15, top);
-  ctx.lineTo(cx + 15, top);
-  ctx.closePath();
+  ctx.arc(0, 0, ball.r, 0, Math.PI * 2);
   ctx.fill();
-
-  ctx.strokeStyle = "#211a08";
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = "#2c2630";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-ball.r, 0);
+  ctx.lineTo(ball.r, 0);
+  ctx.moveTo(0, -ball.r);
+  ctx.lineTo(0, ball.r);
+  ctx.arc(0, 0, ball.r * 0.72, 0.2, 1.6);
   ctx.stroke();
+  ctx.restore();
 }
 
 function drawCountdown() {
-  ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
+  ctx.fillStyle = "rgba(16,22,29,0.18)";
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
-  ctx.fillStyle = "#ffd166";
-  ctx.font = "900 120px Segoe UI, Arial";
+  ctx.fillStyle = "#f7ecda";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(Math.ceil(countdownLeft), WIDTH / 2, HEIGHT / 2);
-  ctx.font = "900 28px Segoe UI, Arial";
-  ctx.fillStyle = "rgba(255,255,255,0.82)";
-  ctx.fillText(selectedMap.name, WIDTH / 2, HEIGHT / 2 + 88);
+  ctx.font = "900 120px Arial Black, Arial";
+  ctx.fillText(Math.ceil(countdown), WIDTH / 2, HEIGHT / 2);
+  ctx.font = "900 18px Arial Black, Arial";
+  ctx.fillStyle = "#ffc83d";
+  ctx.fillText(`ROUND ${round}`, WIDTH / 2, HEIGHT / 2 + 86);
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
 }
 
-function roundRect(x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-function clamp(value, min, max) {
-  return Math.min(max, Math.max(min, value));
-}
-
-function lighten(color) {
-  return color;
+function drawScoreCelebration() {
+  ctx.fillStyle = "rgba(16,22,29,0.24)";
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  ctx.fillStyle = "#ffc83d";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "900 72px Arial Black, Arial";
+  ctx.fillText(`PLAYER ${celebration.playerId} SCORES!`, WIDTH / 2, HEIGHT / 2);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
 }
 
 function loop(now) {
   const dt = Math.min(0.033, (now - lastFrame) / 1000);
   lastFrame = now;
-
-  if (gameState === "countdown") {
-    countdownLeft -= dt;
-    if (countdownLeft <= 0) {
-      gameState = "playing";
-      lastFrame = now;
-    }
-  } else if (gameState === "playing") {
-    timeLeft -= dt;
-    tagCooldown = Math.max(0, tagCooldown - dt);
-    for (const player of players) updatePlayer(player, dt);
-    updatePowerups(dt);
-    handleTagging();
-
-    if (timeLeft <= 0) {
-      timeLeft = 0;
-      endGame();
-    } else {
-      updateHud();
-    }
-  }
-
+  update(dt);
   draw();
   requestAnimationFrame(loop);
 }
 
-window.addEventListener("keydown", (event) => {
-  const activeCodes = [
-    "ArrowLeft",
-    "ArrowRight",
-    "ArrowUp",
-    "ArrowDown",
-    "KeyW",
-    "KeyA",
-    "KeyS",
-    "KeyD"
-  ];
-  if (activeCodes.includes(event.code)) {
+window.addEventListener("keydown", event => {
+  const codes = ["KeyA", "KeyD", "KeyW", "KeyS", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
+  if (codes.includes(event.code)) {
     event.preventDefault();
     keys.add(event.code);
   }
 });
+window.addEventListener("keyup", event => keys.delete(event.code));
 
-window.addEventListener("keyup", (event) => {
-  keys.delete(event.code);
-});
-
-document.querySelectorAll("input[name='map']").forEach((input) => {
+document.querySelectorAll("input[name='court']").forEach(input => {
   input.addEventListener("change", () => {
-    document.querySelectorAll(".map-card").forEach((card) => card.classList.remove("selected"));
-    input.closest(".map-card").classList.add("selected");
-    selectedMap = maps[input.value];
+    document.querySelectorAll(".court-card").forEach(card => card.classList.remove("selected"));
+    input.closest(".court-card").classList.add("selected");
   });
 });
 
-startButton.addEventListener("click", startFromMenu);
-restartButton.addEventListener("click", resetGame);
-playAgainButton.addEventListener("click", resetGame);
+document.querySelectorAll(".score-choice").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".score-choice").forEach(item => item.classList.remove("selected"));
+    button.classList.add("selected");
+  });
+});
 
-setupMatch();
-gameState = "menu";
+function setCourt() {
+  courtName = document.querySelector("input[name='court']:checked").value;
+  court = courts[courtName];
+  targetScore = Number(document.querySelector(".score-choice.selected").dataset.score);
+}
+
+document.getElementById("startButton").addEventListener("click", () => {
+  setCourt();
+  startMatch();
+});
+
+document.getElementById("menuButton").addEventListener("click", () => {
+  gameState = "menu";
+  gameView.classList.add("hidden");
+  menu.classList.remove("hidden");
+});
+
+document.getElementById("playAgainButton").addEventListener("click", startMatch);
+document.getElementById("backButton").addEventListener("click", () => {
+  overlay.classList.add("hidden");
+  gameView.classList.add("hidden");
+  menu.classList.remove("hidden");
+  gameState = "menu";
+});
+
+const touchMap = { a: "KeyA", d: "KeyD", w: "KeyW", s: "KeyS", left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown" };
+document.querySelectorAll(".touch-controls button").forEach(button => {
+  const code = touchMap[button.dataset.control];
+  button.addEventListener("pointerdown", event => {
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    keys.add(code);
+  });
+  const release = event => {
+    event.preventEvent?.();
+    keys.delete(code);
+  };
+  button.addEventListener("pointerup", release);
+  button.addEventListener("pointercancel", release);
+});
+
+resetPlayers();
+ball = { x: 550, y: 180, vx: 0, vy: 0, r: BALL_R, spin: 0 };
 requestAnimationFrame(loop);

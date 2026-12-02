@@ -3,78 +3,94 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Platform Tag</title>
+  <title>RANDOM COURT</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <main class="game-shell">
     <section class="menu" id="menu" aria-label="Game menu">
-      <div class="menu-header">
-        <h1>Platform Tag</h1>
-        <p>Pick an arena, choose whether powerups spawn, then survive the final tag.</p>
+      <div class="brand">
+        <span class="brand-kicker">2 PLAYER</span>
+        <h1>RANDOM<br><em>COURT</em></h1>
       </div>
 
-      <div class="map-grid" role="radiogroup" aria-label="Choose a map">
-        <label class="map-card selected">
-          <input type="radio" name="map" value="skyline" checked>
-          <span class="map-preview skyline-preview"></span>
-          <strong>Skyline Scramble</strong>
-          <span>Wide gaps and staggered rooftops.</span>
-        </label>
-        <label class="map-card">
-          <input type="radio" name="map" value="cavern">
-          <span class="map-preview cavern-preview"></span>
-          <strong>Crystal Cavern</strong>
-          <span>Vertical jumps with tighter shelves.</span>
-        </label>
-        <label class="map-card">
-          <input type="radio" name="map" value="factory">
-          <span class="map-preview factory-preview"></span>
-          <strong>Neon Factory</strong>
-          <span>Long ledges with risky midair routes.</span>
-        </label>
-      </div>
+      <div class="menu-card">
+        <p class="menu-title">CHOOSE YOUR COURT</p>
+        <div class="court-grid" role="radiogroup" aria-label="Choose a court">
+          <label class="court-card selected">
+            <input type="radio" name="court" value="sunset" checked>
+            <span class="court-preview sunset-preview"></span>
+            <strong>Sunset</strong>
+          </label>
+          <label class="court-card">
+            <input type="radio" name="court" value="neon">
+            <span class="court-preview neon-preview"></span>
+            <strong>Neon</strong>
+          </label>
+          <label class="court-card">
+            <input type="radio" name="court" value="ice">
+            <span class="court-preview ice-preview"></span>
+            <strong>Ice Rink</strong>
+          </label>
+        </div>
 
-      <div class="menu-actions">
-        <label class="power-toggle">
-          <input id="powerupsToggle" type="checkbox">
-          <span>Powerups</span>
-        </label>
-        <button id="startButton" type="button">Start Game</button>
+        <div class="score-toggle" aria-label="Match length">
+          <span>First to</span>
+          <button class="score-choice" type="button" data-score="3">3</button>
+          <button class="score-choice selected" type="button" data-score="5">5</button>
+        </div>
+        <button id="startButton" class="start-button" type="button">START MATCH</button>
       </div>
     </section>
 
     <section class="game-view hidden" id="gameView">
-      <section class="top-bar" aria-label="Game status">
-        <div class="player-chip player-one">
-          <span class="dot"></span>
-          <span>Player 1: Arrows</span>
+      <header class="scoreboard">
+        <div class="team team-left">
+          <span class="team-name">P1</span>
+          <strong id="score1">0</strong>
         </div>
-        <div class="timer" id="timer">100</div>
-        <div class="player-chip player-two">
-          <span class="dot"></span>
-          <span>Player 2: WASD</span>
+        <div class="round-box">
+          <span id="roundLabel">ROUND 1</span>
+          <span class="match-target" id="matchTarget">FIRST TO 5</span>
         </div>
-      </section>
+        <div class="team team-right">
+          <strong id="score2">0</strong>
+          <span class="team-name">P2</span>
+        </div>
+      </header>
 
-      <canvas id="game" width="1100" height="650" aria-label="Two player platform tag game"></canvas>
+      <div class="canvas-wrap">
+        <canvas id="game" width="1100" height="650" aria-label="Two player basketball game"></canvas>
+        <div class="touch-controls left-controls">
+          <button data-control="a">A</button>
+          <button data-control="d">D</button>
+          <button class="jump" data-control="w">W</button>
+          <button class="shoot" data-control="s">S</button>
+        </div>
+        <div class="touch-controls right-controls">
+          <button data-control="left">←</button>
+          <button data-control="right">→</button>
+          <button class="jump" data-control="up">↑</button>
+          <button class="shoot" data-control="down">↓</button>
+        </div>
+      </div>
 
-      <section class="status-line" aria-live="polite">
-        <span id="taggerText">Player 2 is it</span>
-        <span id="powerupText">Powerups off</span>
-        <button id="restartButton" type="button">Restart</button>
-      </section>
+      <footer class="game-footer">
+        <span><b>P1</b> A D &nbsp; W JUMP &nbsp; S SHOOT</span>
+        <button id="menuButton" type="button">MENU</button>
+        <span><b>P2</b> ← → &nbsp; ↑ JUMP &nbsp; ↓ SHOOT</span>
+      </footer>
     </section>
 
     <div class="overlay hidden" id="overlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
       <div class="result-panel">
-        <h1 id="resultTitle">Player 1 Wins</h1>
-        <p id="resultCopy">Player 2 was still it when time ran out.</p>
-        <button id="playAgainButton" type="button">Play Again</button>
+        <span class="winner-kicker">MATCH WINNER</span>
+        <h1 id="resultTitle">PLAYER 1 WINS!</h1>
+        <button id="playAgainButton" type="button">PLAY AGAIN</button>
+        <button id="backButton" class="back-button" type="button">COURT SELECT</button>
       </div>
     </div>
   </main>
-
   <script src="game.js"></script>
 </body>
 </html>

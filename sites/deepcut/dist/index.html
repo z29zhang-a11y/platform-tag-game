@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#07151f" />
+  <title>Deepcut — rare answers win</title>
+  <meta name="description" content="A fast, original rare-answer trivia game." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="noise"></div>
+  <main class="shell">
+    <header class="topbar">
+      <button class="brand" id="homeBtn" aria-label="Deepcut home"><span class="brand-mark">D</span><span>DEEPCUT</span></button>
+      <div class="top-actions"><button class="icon-btn" id="statsBtn" aria-label="View stats">▥</button><button class="icon-btn" id="helpBtn" aria-label="How to play">?</button></div>
+    </header>
+
+    <section id="start" class="screen start-screen active">
+      <div class="eyebrow">THE RARE-ANSWER TRIVIA GAME</div>
+      <h1>Think further.<br><em>Score deeper.</em></h1>
+      <p class="lede">Seven prompts. Twenty-five seconds each. Rarer answers on the curated list score more.</p>
+      <div class="sonar" aria-hidden="true"><i></i><i></i><i></i><b>?</b></div>
+      <button class="primary" id="playBtn">START A DIVE <span>→</span></button>
+      <p class="micro">Solo mode · Plays entirely in your browser</p>
+    </section>
+
+    <section id="game" class="screen game-screen">
+      <div class="progress-row"><span id="roundLabel">PROMPT 1 / 7</span><span id="scoreLabel">0 PTS</span></div>
+      <div class="progress"><i id="progressBar"></i></div>
+      <div class="depth" id="depthLabel">— 100m —</div>
+      <article class="prompt-card">
+        <div class="timer" id="timer">15</div>
+        <div class="category" id="category">WORLD</div>
+        <h2 id="prompt">Name a country that contains the letter Z.</h2>
+        <form id="answerForm"><label for="answer">YOUR ANSWER</label><div class="answer-wrap"><input id="answer" autocomplete="off" placeholder="Type something uncommon…" maxlength="60" /><button type="submit">LOCK IN</button></div></form>
+        <p class="hint" id="hint">Any recognized answer counts. Specific answers tend to score better.</p>
+      </article>
+    </section>
+
+    <section id="result" class="screen result-screen">
+      <div class="result-kicker" id="resultKicker">RARE FIND</div>
+      <div class="answer-display" id="answerDisplay">ZIMBABWE</div>
+      <div class="points"><strong id="pointsEarned">72</strong><span>POINTS</span></div>
+      <div class="rarity-track"><i id="rarityFill"></i></div>
+      <div class="rarity-labels"><span>FAMILIAR</span><span>OBSCURE</span><span>DEEPCUT</span></div>
+      <p id="resultCopy">A less common pick. Nice pull.</p>
+      <button class="primary" id="nextBtn">NEXT PROMPT <span>→</span></button>
+    </section>
+
+    <section id="summary" class="screen summary-screen">
+      <div class="eyebrow">DIVE COMPLETE</div><h2 id="finalScore">428</h2><p class="score-caption">TOTAL POINTS</p>
+      <div class="rank-card"><span>YOUR RANK</span><strong id="rankText">DEEP THINKER</stwdrong><p id="rankCopy">You consistently looked beyond the obvious.</p></div>
+      <div class="answers-list" id="answersList"></div>
+      <button class="primary" id="againBtn">DIVE AGAIN <span>↻</span></button>
+    </section>
+  </main>
+
+  <dialog id="modal"><button class="close" id="closeModal" aria-label="Close">×</button><div id="modalBody"></div></dialog>
+  <script src="app.js"></script>
+</body>
+</html>
